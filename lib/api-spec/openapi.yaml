@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AI Organization Command Center API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: agents
+    description: Agent roster, configuration, and KPIs
+  - name: org
+    description: Organization-wide aggregates
+  - name: feed
+    description: Activity feed and delegations
+  - name: anthropic
+    description: Anthropic AI chat operations (CEO + agent conversations)
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,363 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List all agents
+      responses:
+        "200":
+          description: All agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+
+  /agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: Get one agent with KPIs and current usage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Agent detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateAgent
+      tags: [agents]
+      summary: Update agent configuration (model, budgets, autonomy)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                selectedModel:
+                  type: string
+                dailyTokenBudget:
+                  type: integer
+                  minimum: 0
+                monthlyTokenBudget:
+                  type: integer
+                  minimum: 0
+                autonomyEnabled:
+                  type: boolean
+                currentFocus:
+                  type: string
+                systemPrompt:
+                  type: string
+      responses:
+        "200":
+          description: Updated agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /agents/{id}/kpis:
+    get:
+      operationId: listAgentKpis
+      tags: [agents]
+      summary: List KPIs owned by an agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: KPIs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentKpi"
+
+  /agents/{id}/usage:
+    get:
+      operationId: getAgentUsage
+      tags: [agents]
+      summary: Get token usage and budget remaining for an agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Usage stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentUsage"
+
+  /agents/{id}/heartbeat:
+    post:
+      operationId: triggerAgentHeartbeat
+      tags: [agents]
+      summary: Manually trigger one autonomous tick for the agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeartbeatResult"
+
+  /org/summary:
+    get:
+      operationId: getOrgSummary
+      tags: [org]
+      summary: Org-wide KPI rollup, budget rollup, agent counts
+      responses:
+        "200":
+          description: Org summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgSummary"
+
+  /org/heartbeat:
+    post:
+      operationId: triggerOrgHeartbeat
+      tags: [org]
+      summary: Trigger one autonomous tick for all autonomy-enabled agents
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgHeartbeatResult"
+
+  /feed:
+    get:
+      operationId: listActivityFeed
+      tags: [feed]
+      summary: Recent activity events across the organization
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+        - name: agentId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  /delegations:
+    get:
+      operationId: listDelegations
+      tags: [feed]
+      summary: List recent agent-to-agent delegations
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Delegations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Delegation"
+
+  /anthropic/conversations:
+    get:
+      operationId: listAnthropicConversations
+      tags: [anthropic]
+      summary: List all conversations
+      parameters:
+        - name: agentId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnthropicConversation"
+    post:
+      operationId: createAnthropicConversation
+      tags: [anthropic]
+      summary: Create a new conversation with an agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                agentId:
+                  type: integer
+              required: [title]
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnthropicConversation"
+
+  /anthropic/conversations/{id}:
+    get:
+      operationId: getAnthropicConversation
+      tags: [anthropic]
+      summary: Get a conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnthropicConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAnthropicConversation
+      tags: [anthropic]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /anthropic/conversations/{id}/messages:
+    get:
+      operationId: listAnthropicMessages
+      tags: [anthropic]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AnthropicMessage"
+    post:
+      operationId: sendAnthropicMessage
+      tags: [anthropic]
+      summary: Send a message and stream the AI response (SSE)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+              required: [content]
+      responses:
+        "200":
+          description: SSE stream of assistant chunks
+          content:
+            text/event-stream: {}
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +395,361 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
 
+    Agent:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+        name:
+          type: string
+        title:
+          type: string
+        domain:
+          type: string
+        bio:
+          type: string
+        systemPrompt:
+          type: string
+        currentFocus:
+          type: string
+        status:
+          type: string
+        selectedModel:
+          type: string
+        dailyTokenBudget:
+          type: integer
+        monthlyTokenBudget:
+          type: integer
+        autonomyEnabled:
+          type: boolean
+        reportsToId:
+          type: integer
+          nullable: true
+        accentColor:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - role
+        - name
+        - title
+        - domain
+        - bio
+        - systemPrompt
+        - currentFocus
+        - status
+        - selectedModel
+        - dailyTokenBudget
+        - monthlyTokenBudget
+        - autonomyEnabled
+        - accentColor
+        - createdAt
+        - updatedAt
+
+    AgentDetail:
+      type: object
+      properties:
+        agent:
+          $ref: "#/components/schemas/Agent"
+        kpis:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentKpi"
+        usage:
+          $ref: "#/components/schemas/AgentUsage"
+      required: [agent, kpis, usage]
+
+    AgentKpi:
+      type: object
+      properties:
+        id:
+          type: integer
+        agentId:
+          type: integer
+        metricKey:
+          type: string
+        label:
+          type: string
+        value:
+          type: number
+        unit:
+          type: string
+        target:
+          type: number
+          nullable: true
+        trend:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - agentId
+        - metricKey
+        - label
+        - value
+        - unit
+        - trend
+        - updatedAt
+
+    AgentUsage:
+      type: object
+      properties:
+        agentId:
+          type: integer
+        dailyTokensUsed:
+          type: integer
+        dailyTokenBudget:
+          type: integer
+        dailyPercent:
+          type: number
+        monthlyTokensUsed:
+          type: integer
+        monthlyTokenBudget:
+          type: integer
+        monthlyPercent:
+          type: number
+        budgetReached:
+          type: boolean
+        estimatedCostUsd:
+          type: number
+      required:
+        - agentId
+        - dailyTokensUsed
+        - dailyTokenBudget
+        - dailyPercent
+        - monthlyTokensUsed
+        - monthlyTokenBudget
+        - monthlyPercent
+        - budgetReached
+        - estimatedCostUsd
+
+    ActivityEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        agentId:
+          type: integer
+        targetAgentId:
+          type: integer
+          nullable: true
+        eventType:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        payload:
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - agentId
+        - eventType
+        - title
+        - description
+        - createdAt
+
+    Delegation:
+      type: object
+      properties:
+        id:
+          type: integer
+        fromAgentId:
+          type: integer
+        toAgentId:
+          type: integer
+        task:
+          type: string
+        status:
+          type: string
+        result:
+          type: string
+          nullable: true
+        parentDelegationId:
+          type: integer
+          nullable: true
+        depth:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - fromAgentId
+        - toAgentId
+        - task
+        - status
+        - depth
+        - createdAt
+
+    OrgSummary:
+      type: object
+      properties:
+        agentCount:
+          type: integer
+        autonomyEnabledCount:
+          type: integer
+        dailyTokensUsed:
+          type: integer
+        dailyTokenBudget:
+          type: integer
+        monthlyTokensUsed:
+          type: integer
+        monthlyTokenBudget:
+          type: integer
+        estimatedDailyCostUsd:
+          type: number
+        estimatedMonthlyCostUsd:
+          type: number
+        delegationsToday:
+          type: integer
+        eventsToday:
+          type: integer
+        topKpis:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrgKpi"
+      required:
+        - agentCount
+        - autonomyEnabledCount
+        - dailyTokensUsed
+        - dailyTokenBudget
+        - monthlyTokensUsed
+        - monthlyTokenBudget
+        - estimatedDailyCostUsd
+        - estimatedMonthlyCostUsd
+        - delegationsToday
+        - eventsToday
+        - topKpis
+
+    OrgKpi:
+      type: object
+      properties:
+        agentId:
+          type: integer
+        agentName:
+          type: string
+        agentRole:
+          type: string
+        metricKey:
+          type: string
+        label:
+          type: string
+        value:
+          type: number
+        unit:
+          type: string
+        target:
+          type: number
+          nullable: true
+        trend:
+          type: string
+      required:
+        - agentId
+        - agentName
+        - agentRole
+        - metricKey
+        - label
+        - value
+        - unit
+        - trend
+
+    HeartbeatResult:
+      type: object
+      properties:
+        agentId:
+          type: integer
+        status:
+          type: string
+        actionsTaken:
+          type: integer
+        message:
+          type: string
+      required: [agentId, status, actionsTaken, message]
+
+    OrgHeartbeatResult:
+      type: object
+      properties:
+        agentsTriggered:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/HeartbeatResult"
+      required: [agentsTriggered, results]
+
+    AnthropicConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        agentId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, title, createdAt]
+
+    AnthropicMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        agentId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, conversationId, role, content, createdAt]
+
+    AnthropicConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        agentId:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnthropicMessage"
+      required: [id, title, createdAt, messages]

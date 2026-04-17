@@ -26,6 +26,7 @@ import type {
   AnthropicConversationWithMessages,
   AnthropicMessage,
   ApiError,
+  CreateAgentBody,
   CreateAnthropicConversationBody,
   Delegation,
   HealthStatus,
@@ -197,6 +198,92 @@ export function useListAgents<
 }
 
 /**
+ * @summary Create a new agent in the org
+ */
+export const getCreateAgentUrl = () => {
+  return `/api/agents`;
+};
+
+export const createAgent = async (
+  createAgentBody: CreateAgentBody,
+  options?: RequestInit,
+): Promise<Agent> => {
+  return customFetch<Agent>(getCreateAgentUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createAgentBody),
+  });
+};
+
+export const getCreateAgentMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAgent>>,
+    TError,
+    { data: BodyType<CreateAgentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createAgent>>,
+  TError,
+  { data: BodyType<CreateAgentBody> },
+  TContext
+> => {
+  const mutationKey = ["createAgent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createAgent>>,
+    { data: BodyType<CreateAgentBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createAgent(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAgentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createAgent>>
+>;
+export type CreateAgentMutationBody = BodyType<CreateAgentBody>;
+export type CreateAgentMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Create a new agent in the org
+ */
+export const useCreateAgent = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createAgent>>,
+    TError,
+    { data: BodyType<CreateAgentBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createAgent>>,
+  TError,
+  { data: BodyType<CreateAgentBody> },
+  TContext
+> => {
+  return useMutation(getCreateAgentMutationOptions(options));
+};
+
+/**
  * @summary Get one agent with KPIs and current usage
  */
 export const getGetAgentUrl = (id: number) => {
@@ -366,6 +453,90 @@ export const useUpdateAgent = <
   TContext
 > => {
   return useMutation(getUpdateAgentMutationOptions(options));
+};
+
+/**
+ * @summary Remove an agent (and its KPIs/activity events) from the org
+ */
+export const getDeleteAgentUrl = (id: number) => {
+  return `/api/agents/${id}`;
+};
+
+export const deleteAgent = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAgentUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAgentMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAgent>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteAgent>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteAgent"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteAgent>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteAgent(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAgentMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteAgent>>
+>;
+
+export type DeleteAgentMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Remove an agent (and its KPIs/activity events) from the org
+ */
+export const useDeleteAgent = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteAgent>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteAgent>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteAgentMutationOptions(options));
 };
 
 /**

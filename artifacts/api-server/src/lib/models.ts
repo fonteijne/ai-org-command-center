@@ -6,6 +6,8 @@ export const SUPPORTED_MODELS = [
 
 export type SupportedModel = (typeof SUPPORTED_MODELS)[number];
 
+export const DEFAULT_MODEL: SupportedModel = "claude-sonnet-4-6";
+
 export function isSupportedModel(m: string): m is SupportedModel {
   return (SUPPORTED_MODELS as readonly string[]).includes(m);
 }

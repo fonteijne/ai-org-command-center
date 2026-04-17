@@ -13,6 +13,24 @@ export interface ApiError {
   error: string;
 }
 
+export interface CreateAgentBody {
+  role: string;
+  name: string;
+  title: string;
+  domain: string;
+  bio: string;
+  systemPrompt: string;
+  currentFocus?: string;
+  selectedModel?: string;
+  /** @minimum 0 */
+  dailyTokenBudget?: number;
+  /** @minimum 0 */
+  monthlyTokenBudget?: number;
+  autonomyEnabled?: boolean;
+  reportsToId?: number | null;
+  accentColor?: string;
+}
+
 export interface Agent {
   id: number;
   role: string;

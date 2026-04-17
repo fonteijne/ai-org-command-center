@@ -1,16 +1,94 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, agents, agentKpis } from "@workspace/db";
+import { db, agents, agentKpis, activityEvents } from "@workspace/db";
 
 import { runAgent } from "../lib/agentEngine";
-import { isSupportedModel } from "../lib/models";
+import { isSupportedModel, DEFAULT_MODEL } from "../lib/models";
 import { getUsageSnapshot, loadAgent } from "../lib/usage";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
 router.get("/agents", async (_req, res) => {
   const rows = await db.select().from(agents).orderBy(agents.id);
   res.json(rows);
+});
+
+router.post("/agents", async (req, res) => {
+  const body = req.body ?? {};
+  const required = ["role", "name", "title", "domain", "bio", "systemPrompt"] as const;
+  for (const field of required) {
+    if (typeof body[field] !== "string" || !body[field].trim()) {
+      res.status(400).json({ error: `Missing required string field: ${field}` });
+      return;
+    }
+  }
+  if (body.selectedModel !== undefined && !isSupportedModel(body.selectedModel)) {
+    res.status(400).json({ error: "Unsupported model" });
+    return;
+  }
+  if (body.reportsToId !== undefined && body.reportsToId !== null) {
+    if (typeof body.reportsToId !== "number") {
+      res.status(400).json({ error: "reportsToId must be a number or null" });
+      return;
+    }
+    const parent = await loadAgent(body.reportsToId);
+    if (!parent) {
+      res.status(400).json({ error: "reportsToId references a non-existent agent" });
+      return;
+    }
+  }
+
+  const now = new Date();
+  const [created] = await db
+    .insert(agents)
+    .values({
+      role: body.role,
+      name: body.name,
+      title: body.title,
+      domain: body.domain,
+      bio: body.bio,
+      systemPrompt: body.systemPrompt,
+      currentFocus: typeof body.currentFocus === "string" ? body.currentFocus : "",
+      status: "idle",
+      selectedModel: body.selectedModel ?? DEFAULT_MODEL,
+      dailyTokenBudget:
+        typeof body.dailyTokenBudget === "number" && body.dailyTokenBudget >= 0
+          ? Math.floor(body.dailyTokenBudget)
+          : 100_000,
+      monthlyTokenBudget:
+        typeof body.monthlyTokenBudget === "number" && body.monthlyTokenBudget >= 0
+          ? Math.floor(body.monthlyTokenBudget)
+          : 2_000_000,
+      autonomyEnabled: typeof body.autonomyEnabled === "boolean" ? body.autonomyEnabled : false,
+      reportsToId: typeof body.reportsToId === "number" ? body.reportsToId : null,
+      accentColor: typeof body.accentColor === "string" ? body.accentColor : "#7c5cff",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning();
+
+  await db.insert(activityEvents).values({
+    agentId: created.id,
+    eventType: "completion",
+    title: `${created.name} joined the org`,
+    description: `Added as ${created.title} (${created.role}).`,
+  });
+
+  res.status(201).json(created);
+});
+
+router.delete("/agents/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  const agent = await loadAgent(id);
+  if (!agent) {
+    res.status(404).json({ error: "Agent not found" });
+    return;
+  }
+  await db.delete(agentKpis).where(eq(agentKpis.agentId, id));
+  await db.delete(activityEvents).where(eq(activityEvents.agentId, id));
+  await db.delete(agents).where(eq(agents.id, id));
+  res.status(204).send();
 });
 
 router.get("/agents/:id", async (req, res) => {
@@ -104,14 +182,18 @@ router.post("/agents/:id/heartbeat", async (req, res) => {
   // Run async after responding
   void (async () => {
     let actions = 0;
-    await runAgent({
-      agent,
-      task: `It's time for an autonomous tick. Your current focus is: "${agent.currentFocus}". Review where you are, take ONE small concrete action (post a status update, refresh a KPI, or delegate ONE follow-up). If nothing is worth doing right now, call complete_task with a brief 'no action' note. Be terse.`,
-      onEvent: (ev) => {
-        if (ev.type === "tool_use") actions++;
-      },
-    });
-    void actions;
+    try {
+      await runAgent({
+        agent,
+        task: `It's time for an autonomous tick. Your current focus is: "${agent.currentFocus}". Review where you are, take ONE small concrete action (post a status update, refresh a KPI, or delegate ONE follow-up). If nothing is worth doing right now, call complete_task with a brief 'no action' note. Be terse.`,
+        onEvent: (ev) => {
+          if (ev.type === "tool_use") actions++;
+        },
+      });
+      logger.info({ agentId: id, actions }, "Manual heartbeat completed");
+    } catch (err) {
+      logger.error({ err, agentId: id }, "Manual heartbeat failed");
+    }
   })();
 });
 

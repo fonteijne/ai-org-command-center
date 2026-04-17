@@ -39,6 +39,35 @@ export const ListAgentsResponseItem = zod.object({
 export const ListAgentsResponse = zod.array(ListAgentsResponseItem);
 
 /**
+ * @summary Create a new agent in the org
+ */
+export const createAgentBodyDailyTokenBudgetMin = 0;
+
+export const createAgentBodyMonthlyTokenBudgetMin = 0;
+
+export const CreateAgentBody = zod.object({
+  role: zod.string(),
+  name: zod.string(),
+  title: zod.string(),
+  domain: zod.string(),
+  bio: zod.string(),
+  systemPrompt: zod.string(),
+  currentFocus: zod.string().optional(),
+  selectedModel: zod.string().optional(),
+  dailyTokenBudget: zod
+    .number()
+    .min(createAgentBodyDailyTokenBudgetMin)
+    .optional(),
+  monthlyTokenBudget: zod
+    .number()
+    .min(createAgentBodyMonthlyTokenBudgetMin)
+    .optional(),
+  autonomyEnabled: zod.boolean().optional(),
+  reportsToId: zod.number().nullish(),
+  accentColor: zod.string().optional(),
+});
+
+/**
  * @summary Get one agent with KPIs and current usage
  */
 export const GetAgentParams = zod.object({
@@ -135,6 +164,13 @@ export const UpdateAgentResponse = zod.object({
   accentColor: zod.string(),
   createdAt: zod.coerce.date(),
   updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Remove an agent (and its KPIs/activity events) from the org
+ */
+export const DeleteAgentParams = zod.object({
+  id: zod.coerce.number(),
 });
 
 /**

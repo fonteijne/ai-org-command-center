@@ -308,6 +308,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
   let totalInput = 0;
   let totalOutput = 0;
   let finalText = "";
+  let blockedByBudget = false;
 
   try {
     for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -388,6 +389,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       // Check budget mid-loop in case a delegation drained it
       const recheck = await checkBudget(agent);
       if (!recheck.ok) {
+        blockedByBudget = true;
         onEvent?.({ type: "budget_blocked", agentId: agent.id, reason: recheck.reason ?? "" });
         break;
       }
@@ -429,7 +431,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
     finalText,
     inputTokens: totalInput,
     outputTokens: totalOutput,
-    blockedByBudget: false,
+    blockedByBudget,
   };
 }
 
@@ -447,5 +449,3 @@ export async function loadConversationHistory(conversationId: number, limit = 12
     content: m.content,
   }));
 }
-
-void sql; // keep import alive

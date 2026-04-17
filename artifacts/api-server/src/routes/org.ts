@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, gte, sql } from "drizzle-orm";
+import { gte, sql } from "drizzle-orm";
 import {
   db,
   agents,
@@ -123,7 +123,6 @@ router.post("/org/heartbeat", async (_req, res) => {
       });
     }
   })();
-  void and;
 });
 
 export default router;

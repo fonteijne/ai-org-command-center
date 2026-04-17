@@ -46,6 +46,29 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Agent"
+    post:
+      operationId: createAgent
+      tags: [agents]
+      summary: Create a new agent in the org
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAgentBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 
   /agents/{id}:
     get:
@@ -109,6 +132,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Agent"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAgent
+      tags: [agents]
+      summary: Remove an agent (and its KPIs/activity events) from the org
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
         "404":
           description: Not found
           content:
@@ -406,6 +448,46 @@ components:
         error:
           type: string
       required: [error]
+
+    CreateAgentBody:
+      type: object
+      properties:
+        role:
+          type: string
+        name:
+          type: string
+        title:
+          type: string
+        domain:
+          type: string
+        bio:
+          type: string
+        systemPrompt:
+          type: string
+        currentFocus:
+          type: string
+        selectedModel:
+          type: string
+        dailyTokenBudget:
+          type: integer
+          minimum: 0
+        monthlyTokenBudget:
+          type: integer
+          minimum: 0
+        autonomyEnabled:
+          type: boolean
+        reportsToId:
+          type: integer
+          nullable: true
+        accentColor:
+          type: string
+      required:
+        - role
+        - name
+        - title
+        - domain
+        - bio
+        - systemPrompt
 
     Agent:
       type: object

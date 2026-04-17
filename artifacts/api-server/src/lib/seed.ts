@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import { db, agents, agentKpis, activityEvents } from "@workspace/db";
 
 interface SeedAgent {
@@ -230,6 +229,4 @@ export async function findAgentByRoleOrName(needle: string): Promise<number | nu
 
 export async function ensureSeed(): Promise<void> {
   await seedIfEmpty();
-  // Touch sql to keep import alive even if not used
-  void sql;
 }

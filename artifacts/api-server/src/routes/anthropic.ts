@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, conversations, messages, agents } from "@workspace/db";
 
@@ -6,6 +6,16 @@ import { loadAgent } from "../lib/usage";
 import { loadConversationHistory, runAgent, type AgentRuntimeEvent } from "../lib/agentEngine";
 
 const router: IRouter = Router();
+
+function parseIdParam(req: Request, res: Response): number | null {
+  const raw = req.params.id;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: `Invalid id: ${raw}` });
+    return null;
+  }
+  return id;
+}
 
 router.get("/anthropic/conversations", async (req, res) => {
   const agentId = req.query.agentId ? Number(req.query.agentId) : undefined;
@@ -46,7 +56,7 @@ router.post("/anthropic/conversations", async (req, res) => {
 });
 
 router.get("/anthropic/conversations/:id", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const [conv] = await db.select().from(conversations).where(eq(conversations.id, id)).limit(1);
   if (!conv) {
     res.status(404).json({ error: "Conversation not found" });
@@ -61,7 +71,7 @@ router.get("/anthropic/conversations/:id", async (req, res) => {
 });
 
 router.delete("/anthropic/conversations/:id", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const removed = await db
     .delete(conversations)
     .where(eq(conversations.id, id))
@@ -74,7 +84,7 @@ router.delete("/anthropic/conversations/:id", async (req, res) => {
 });
 
 router.get("/anthropic/conversations/:id/messages", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const msgs = await db
     .select()
     .from(messages)
@@ -84,7 +94,7 @@ router.get("/anthropic/conversations/:id/messages", async (req, res) => {
 });
 
 router.post("/anthropic/conversations/:id/messages", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const { content } = req.body ?? {};
   if (!content || typeof content !== "string") {
     res.status(400).json({ error: "content is required" });

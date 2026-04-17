@@ -1,6 +1,6 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { eq } from "drizzle-orm";
-import { db, agents, agentKpis, activityEvents } from "@workspace/db";
+import { db, agents, agentKpis, activityEvents, conversations } from "@workspace/db";
 
 import { runAgent } from "../lib/agentEngine";
 import { isSupportedModel, DEFAULT_MODEL } from "../lib/models";
@@ -8,6 +8,16 @@ import { getUsageSnapshot, loadAgent } from "../lib/usage";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
+
+function parseIdParam(req: Request, res: Response): number | null {
+  const raw = req.params.id;
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: `Invalid id: ${raw}` });
+    return null;
+  }
+  return id;
+}
 
 router.get("/agents", async (_req, res) => {
   const rows = await db.select().from(agents).orderBy(agents.id);
@@ -79,12 +89,14 @@ router.post("/agents", async (req, res) => {
 });
 
 router.delete("/agents/:id", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const agent = await loadAgent(id);
   if (!agent) {
     res.status(404).json({ error: "Agent not found" });
     return;
   }
+  // Cascade-clean things that don't have a DB-level FK from agents
+  await db.delete(conversations).where(eq(conversations.agentId, id));
   await db.delete(agentKpis).where(eq(agentKpis.agentId, id));
   await db.delete(activityEvents).where(eq(activityEvents.agentId, id));
   await db.delete(agents).where(eq(agents.id, id));
@@ -92,7 +104,7 @@ router.delete("/agents/:id", async (req, res) => {
 });
 
 router.get("/agents/:id", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const agent = await loadAgent(id);
   if (!agent) {
     res.status(404).json({ error: "Agent not found" });
@@ -108,7 +120,7 @@ router.get("/agents/:id", async (req, res) => {
 });
 
 router.patch("/agents/:id", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const agent = await loadAgent(id);
   if (!agent) {
     res.status(404).json({ error: "Agent not found" });
@@ -147,7 +159,7 @@ router.patch("/agents/:id", async (req, res) => {
 });
 
 router.get("/agents/:id/kpis", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const rows = await db
     .select()
     .from(agentKpis)
@@ -157,7 +169,7 @@ router.get("/agents/:id/kpis", async (req, res) => {
 });
 
 router.get("/agents/:id/usage", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const agent = await loadAgent(id);
   if (!agent) {
     res.status(404).json({ error: "Agent not found" });
@@ -167,7 +179,7 @@ router.get("/agents/:id/usage", async (req, res) => {
 });
 
 router.post("/agents/:id/heartbeat", async (req, res) => {
-  const id = Number(req.params.id);
+  const id = parseIdParam(req, res); if (id === null) return;
   const agent = await loadAgent(id);
   if (!agent) {
     res.status(404).json({ error: "Agent not found" });

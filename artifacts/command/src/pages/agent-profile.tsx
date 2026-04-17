@@ -1,5 +1,14 @@
 import { useParams } from "wouter";
-import { useGetAgent, useUpdateAgent, useTriggerAgentHeartbeat, useListActivityFeed, useListDelegations } from "@workspace/api-client-react";
+import {
+  useGetAgent,
+  useUpdateAgent,
+  useTriggerAgentHeartbeat,
+  useListActivityFeed,
+  useListDelegations,
+  getGetAgentQueryKey,
+  getListActivityFeedQueryKey,
+} from "@workspace/api-client-react";
+import type { UpdateAgentBody } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -21,12 +30,20 @@ export default function AgentProfile() {
   const { toast } = useToast();
 
   const { data: detail, isLoading } = useGetAgent(agentId, {
-    query: { refetchInterval: 5000, enabled: !!agentId }
+    query: { queryKey: getGetAgentQueryKey(agentId), refetchInterval: 5000, enabled: !!agentId },
   });
 
-  const { data: feed } = useListActivityFeed({ limit: 20, agentId }, {
-    query: { refetchInterval: 5000, enabled: !!agentId }
-  });
+  const { data: feedPage } = useListActivityFeed(
+    { limit: 20, agentId },
+    {
+      query: {
+        queryKey: getListActivityFeedQueryKey({ limit: 20, agentId }),
+        refetchInterval: 5000,
+        enabled: !!agentId,
+      },
+    },
+  );
+  const feed = feedPage?.items;
 
   const updateAgent = useUpdateAgent();
   const triggerHeartbeat = useTriggerAgentHeartbeat();
@@ -48,7 +65,7 @@ export default function AgentProfile() {
   const { agent, kpis, usage } = detail;
   const isBudgetWarning = usage.dailyPercent >= 80;
 
-  const handleUpdateConfig = (updates: any) => {
+  const handleUpdateConfig = (updates: UpdateAgentBody) => {
     updateAgent.mutate({ id: agentId, data: updates }, {
       onSuccess: () => {
         toast({ title: "Configuration updated" });
@@ -162,9 +179,9 @@ export default function AgentProfile() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="claude-3-5-haiku-latest">claude-3-5-haiku</SelectItem>
-                    <SelectItem value="claude-3-5-sonnet-latest">claude-3-5-sonnet</SelectItem>
-                    <SelectItem value="claude-3-opus-latest">claude-3-opus</SelectItem>
+                    <SelectItem value="claude-haiku-4-6">claude-haiku-4-6</SelectItem>
+                    <SelectItem value="claude-sonnet-4-6">claude-sonnet-4-6</SelectItem>
+                    <SelectItem value="claude-opus-4-6">claude-opus-4-6</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

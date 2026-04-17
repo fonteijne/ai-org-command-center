@@ -17,7 +17,7 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  ActivityEvent,
+  ActivityFeedPage,
   Agent,
   AgentDetail,
   AgentKpi,
@@ -783,7 +783,7 @@ export const useTriggerOrgHeartbeat = <
 };
 
 /**
- * @summary Recent activity events across the organization
+ * @summary Recent activity events across the organization (cursor-paginated, newest first)
  */
 export const getListActivityFeedUrl = (params?: ListActivityFeedParams) => {
   const normalizedParams = new URLSearchParams();
@@ -804,8 +804,8 @@ export const getListActivityFeedUrl = (params?: ListActivityFeedParams) => {
 export const listActivityFeed = async (
   params?: ListActivityFeedParams,
   options?: RequestInit,
-): Promise<ActivityEvent[]> => {
-  return customFetch<ActivityEvent[]>(getListActivityFeedUrl(params), {
+): Promise<ActivityFeedPage> => {
+  return customFetch<ActivityFeedPage>(getListActivityFeedUrl(params), {
     ...options,
     method: "GET",
   });
@@ -853,7 +853,7 @@ export type ListActivityFeedQueryResult = NonNullable<
 export type ListActivityFeedQueryError = ErrorType<unknown>;
 
 /**
- * @summary Recent activity events across the organization
+ * @summary Recent activity events across the organization (cursor-paginated, newest first)
  */
 
 export function useListActivityFeed<

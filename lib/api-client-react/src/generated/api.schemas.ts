@@ -74,6 +74,12 @@ export interface ActivityEvent {
   createdAt: string;
 }
 
+export interface ActivityFeedPage {
+  items: ActivityEvent[];
+  /** Cursor to pass to the next request, or null when there are no more pages. */
+  nextCursor: string | null;
+}
+
 export interface Delegation {
   id: number;
   fromAgentId: number;
@@ -167,6 +173,10 @@ export type ListActivityFeedParams = {
    */
   limit?: number;
   agentId?: number;
+  /**
+   * Opaque cursor returned by a previous page; pass to fetch the next page.
+   */
+  cursor?: string;
 };
 
 export type ListDelegationsParams = {

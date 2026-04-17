@@ -205,7 +205,7 @@ paths:
     get:
       operationId: listActivityFeed
       tags: [feed]
-      summary: Recent activity events across the organization
+      summary: Recent activity events across the organization (cursor-paginated, newest first)
       parameters:
         - name: limit
           in: query
@@ -220,15 +220,19 @@ paths:
           required: false
           schema:
             type: integer
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor returned by a previous page; pass to fetch the next page.
+          schema:
+            type: string
       responses:
         "200":
-          description: Feed
+          description: Feed page
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/ActivityEvent"
+                $ref: "#/components/schemas/ActivityFeedPage"
 
   /delegations:
     get:
@@ -567,6 +571,21 @@ components:
         - title
         - description
         - createdAt
+
+    ActivityFeedPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityEvent"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Cursor to pass to the next request, or null when there are no more pages.
+      required:
+        - items
+        - nextCursor
 
     Delegation:
       type: object

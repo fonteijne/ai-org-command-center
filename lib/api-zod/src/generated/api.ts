@@ -213,7 +213,7 @@ export const GetOrgSummaryResponse = zod.object({
 });
 
 /**
- * @summary Recent activity events across the organization
+ * @summary Recent activity events across the organization (cursor-paginated, newest first)
  */
 export const listActivityFeedQueryLimitDefault = 50;
 export const listActivityFeedQueryLimitMax = 200;
@@ -225,19 +225,34 @@ export const ListActivityFeedQueryParams = zod.object({
     .max(listActivityFeedQueryLimitMax)
     .default(listActivityFeedQueryLimitDefault),
   agentId: zod.coerce.number().optional(),
+  cursor: zod.coerce
+    .string()
+    .optional()
+    .describe(
+      "Opaque cursor returned by a previous page; pass to fetch the next page.",
+    ),
 });
 
-export const ListActivityFeedResponseItem = zod.object({
-  id: zod.number(),
-  agentId: zod.number(),
-  targetAgentId: zod.number().nullish(),
-  eventType: zod.string(),
-  title: zod.string(),
-  description: zod.string(),
-  payload: zod.unknown().nullish(),
-  createdAt: zod.coerce.date(),
+export const ListActivityFeedResponse = zod.object({
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      agentId: zod.number(),
+      targetAgentId: zod.number().nullish(),
+      eventType: zod.string(),
+      title: zod.string(),
+      description: zod.string(),
+      payload: zod.unknown().nullish(),
+      createdAt: zod.coerce.date(),
+    }),
+  ),
+  nextCursor: zod
+    .string()
+    .nullable()
+    .describe(
+      "Cursor to pass to the next request, or null when there are no more pages.",
+    ),
 });
-export const ListActivityFeedResponse = zod.array(ListActivityFeedResponseItem);
 
 /**
  * @summary List recent agent-to-agent delegations

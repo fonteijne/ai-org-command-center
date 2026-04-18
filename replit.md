@@ -14,24 +14,28 @@ Shared packages under `lib/`:
 - `lib/api-spec` — OpenAPI 3.1 spec, source of truth for the API contract.
 - `lib/api-zod` + `lib/api-client-react` — codegen output (Orval) for typed Zod schemas and React Query hooks.
 - `lib/db` — Drizzle schema and connection pool.
-- `lib/integrations-anthropic-ai` — Replit AI Integrations Anthropic client.
+- `lib/integrations-anthropic-ai` — Anthropic-SDK-shaped client pointed at an external **LiteLLM** proxy (`/v1/messages` Anthropic-compatible endpoint). Configured via `LITELLM_BASE_URL` + `LITELLM_API_KEY` secrets.
 
 ## Data model
 
 `agents`, `agentTokenUsage`, `agentKpis`, `activityEvents`, `delegations`, `anthropicConversations`, `anthropicMessages`. Seeded with 7 executives, ~25 KPIs, and a starting activity event per agent.
 
+## LLM gateway (LiteLLM)
+
+All LLM traffic goes through an externally-hosted LiteLLM deployment via its Anthropic-compatible `/v1/messages` endpoint. The Anthropic SDK is reused as a generic client: `baseURL = LITELLM_BASE_URL`, `apiKey = LITELLM_API_KEY` (both Replit secrets). Per-agent `selectedModel` strings are forwarded to LiteLLM verbatim — LiteLLM owns the mapping from those labels (e.g. `claude-sonnet-4-6`, `gpt-4o`, `azure/prod-sonnet`) to upstream providers, so the labels in this app are deliberately not validated against a fixed list.
+
 ## Agent runtime (`artifacts/api-server/src/lib/agentEngine.ts`)
 
-Each agent runs through the Anthropic Messages API with three tools available to Claude itself:
+Each agent runs through the Messages API (via LiteLLM) with three tools available to the model itself:
 - `delegate_to(targetRole, task)` — recursively invokes another agent (max depth 3, cycle-protected).
 - `update_kpi(metricKey, value, trend)` — writes to `agentKpis`.
 - `post_to_feed(eventType, title, description)` — appends to `activityEvents`.
 
-Token usage is recorded per-agent on every Anthropic call; budgets (daily + monthly) are enforced before each call and the agent is short-circuited with a budget-reached message when exceeded.
+Token usage is recorded per-agent on every LiteLLM call; budgets (daily + monthly) are enforced before each call and the agent is short-circuited with a budget-reached message when exceeded. USD cost is a best-effort estimate (Anthropic public pricing for known labels, sonnet-class fallback otherwise).
 
 ## Heartbeat (`artifacts/api-server/src/lib/heartbeat.ts`)
 
-Background loop ticks every 60 s. For every agent with `autonomyEnabled = true`, it runs one autonomy step (a Claude call seeded with the agent's `currentFocus`). Disabled by default for all agents. Manual ticks are available per-agent and org-wide via REST endpoints.
+Background loop ticks every 60 s. For every agent with `autonomyEnabled = true`, it runs one autonomy step (an LLM call via LiteLLM, seeded with the agent's `currentFocus`). Disabled by default for all agents. Manual ticks are available per-agent and org-wide via REST endpoints.
 
 ## Frontend pages
 

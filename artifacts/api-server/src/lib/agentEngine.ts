@@ -17,7 +17,7 @@ type Tool = Anthropic.Tool;
 type ToolUseBlock = Anthropic.ToolUseBlock;
 type ContentBlock = Anthropic.ContentBlock;
 
-import { isSupportedModel } from "./models";
+import { DEFAULT_MODEL, isValidModelLabel } from "./models";
 import { checkBudget, recordUsage } from "./usage";
 import { findAgentByRoleOrName } from "./seed";
 import { logger } from "./logger";
@@ -293,7 +293,10 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
     };
   }
 
-  const model = isSupportedModel(agent.selectedModel) ? agent.selectedModel : "claude-sonnet-4-6";
+  // Pass the configured label straight through to LiteLLM — it owns the
+  // mapping to actual upstream models. Only fall back if the label is
+  // missing/blank.
+  const model = isValidModelLabel(agent.selectedModel) ? agent.selectedModel : DEFAULT_MODEL;
 
   await db
     .update(agents)

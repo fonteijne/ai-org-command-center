@@ -47,6 +47,8 @@ export async function getUsageSnapshot(agent: Agent): Promise<UsageSnapshot> {
     .select({
       input: sql<number>`COALESCE(SUM(${agentTokenUsage.inputTokens}), 0)::int`,
       output: sql<number>`COALESCE(SUM(${agentTokenUsage.outputTokens}), 0)::int`,
+      // Best-effort cost estimate. LiteLLM accepts arbitrary model labels,
+      // so unknown labels fall back to a sonnet-class price.
       cost: sql<number>`COALESCE(SUM(
         ${agentTokenUsage.inputTokens} * (CASE ${agentTokenUsage.model}
           WHEN 'claude-haiku-4-6' THEN 0.000001

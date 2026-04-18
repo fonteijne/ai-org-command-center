@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, agents, agentKpis, activityEvents, conversations } from "@workspace/db";
 
 import { runAgent } from "../lib/agentEngine";
-import { isSupportedModel, DEFAULT_MODEL } from "../lib/models";
+import { isValidModelLabel, DEFAULT_MODEL } from "../lib/models";
 import { getUsageSnapshot, loadAgent } from "../lib/usage";
 import { logger } from "../lib/logger";
 
@@ -33,8 +33,8 @@ router.post("/agents", async (req, res) => {
       return;
     }
   }
-  if (body.selectedModel !== undefined && !isSupportedModel(body.selectedModel)) {
-    res.status(400).json({ error: "Unsupported model" });
+  if (body.selectedModel !== undefined && !isValidModelLabel(body.selectedModel)) {
+    res.status(400).json({ error: "selectedModel must be a non-empty string up to 200 chars" });
     return;
   }
   if (body.reportsToId !== undefined && body.reportsToId !== null) {
@@ -128,9 +128,9 @@ router.patch("/agents/:id", async (req, res) => {
   }
   const body = req.body ?? {};
   const update: Record<string, unknown> = { updatedAt: new Date() };
-  if (typeof body.selectedModel === "string") {
-    if (!isSupportedModel(body.selectedModel)) {
-      res.status(400).json({ error: "Unsupported model" });
+  if (body.selectedModel !== undefined) {
+    if (!isValidModelLabel(body.selectedModel)) {
+      res.status(400).json({ error: "selectedModel must be a non-empty string up to 200 chars" });
       return;
     }
     update.selectedModel = body.selectedModel;

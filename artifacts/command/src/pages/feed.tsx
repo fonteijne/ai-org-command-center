@@ -68,15 +68,15 @@ export default function Feed() {
   );
 
   return (
-    <div className="p-6 md:p-10 space-y-6 max-w-5xl mx-auto h-[calc(100vh-4rem)] flex flex-col">
-      <div className="flex items-center justify-between shrink-0">
+    <div className="p-4 sm:p-6 md:p-10 space-y-4 sm:space-y-6 max-w-5xl mx-auto h-[calc(100dvh-4rem)] md:h-[calc(100vh-4rem)] flex flex-col">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
-            <Activity className="w-6 h-6 text-primary" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
+            <Activity className="w-6 h-6 text-primary shrink-0" />
             Org Activity Stream
           </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
           {cursor && (
             <Button
               variant="ghost"
@@ -88,7 +88,7 @@ export default function Feed() {
               ← LATEST
             </Button>
           )}
-          <div className="w-48">
+          <div className="flex-1 sm:flex-none sm:w-48">
             <Select value={filter} onValueChange={setFilter}>
               <SelectTrigger className="font-mono text-xs bg-card/50">
                 <SelectValue placeholder="Filter events" />
@@ -106,7 +106,7 @@ export default function Feed() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-4 space-y-4 pb-10">
+      <div className="flex-1 overflow-y-auto sm:pr-4 space-y-4 pb-6 sm:pb-10">
         <AnimatePresence initial={false}>
           {filteredFeed.map((event) => {
             const Icon = EVENT_ICONS[event.eventType] ?? Activity;

@@ -74,42 +74,42 @@ export default function AgentProfile() {
   };
 
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-        <div className="flex items-start gap-6">
-          <div 
-            className="w-24 h-24 rounded-lg flex items-center justify-center text-3xl font-bold shadow-lg border border-border"
+    <div className="p-4 sm:p-6 md:p-10 space-y-6 md:space-y-8 max-w-7xl mx-auto">
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 md:gap-6">
+        <div className="flex items-start gap-4 sm:gap-6 min-w-0">
+          <div
+            className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg flex items-center justify-center text-xl sm:text-3xl font-bold shadow-lg border border-border shrink-0"
             style={{ backgroundColor: `${agent.accentColor}20`, color: agent.accentColor }}
           >
             {agent.name.split(' ').map(n => n[0]).join('')}
           </div>
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">{agent.name}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground break-words">{agent.name}</h1>
               <Badge variant={agent.status === "idle" ? "secondary" : "default"} className="font-mono text-xs">
                 {agent.status.toUpperCase()}
               </Badge>
             </div>
-            <p className="text-lg text-muted-foreground">{agent.title}</p>
-            <div className="flex items-center gap-4 mt-3 text-sm font-mono text-muted-foreground">
+            <p className="text-base sm:text-lg text-muted-foreground">{agent.title}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 sm:mt-3 text-xs sm:text-sm font-mono text-muted-foreground">
               <span className="flex items-center gap-1.5"><Target className="w-4 h-4" /> {agent.role}</span>
               <span className="flex items-center gap-1.5"><BrainCircuit className="w-4 h-4" /> {agent.selectedModel}</span>
             </div>
           </div>
         </div>
-        
-        <Button 
+
+        <Button
           onClick={() => triggerHeartbeat.mutate({ id: agentId })}
           disabled={triggerHeartbeat.isPending}
           variant="outline"
-          className="font-mono"
+          className="font-mono w-full md:w-auto shrink-0"
         >
           <Zap className="w-4 h-4 mr-2" />
           MANUAL TICK
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
         <Card className="md:col-span-2 bg-card/40 backdrop-blur border-border/50">
           <CardHeader>
             <CardTitle className="text-sm font-mono text-muted-foreground">SYSTEM PROMPT & BIO</CardTitle>

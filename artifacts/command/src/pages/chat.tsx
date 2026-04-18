@@ -9,11 +9,10 @@ import {
   getGetAnthropicConversationQueryKey,
 } from "@workspace/api-client-react";
 import type { AnthropicConversationWithMessages } from "@workspace/api-client-react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Plus, Briefcase } from "lucide-react";
+import { Send, Plus, Briefcase, ArrowLeft, MessageSquare } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 
@@ -165,15 +164,28 @@ export default function Chat() {
   };
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    const root = scrollRef.current;
+    if (!root) return;
+    const viewport = root.querySelector<HTMLElement>(
+      "[data-radix-scroll-area-viewport]",
+    );
+    const target = viewport ?? root;
+    target.scrollTop = target.scrollHeight;
   }, [activeConv?.messages, streamedText]);
 
+  // On mobile (md breakpoint), show only one pane at a time:
+  //   - list when no conversation is active
+  //   - chat when a conversation is active (with back arrow)
+  // On desktop, show both side-by-side.
+  const showListOnMobile = activeId === null;
+
   return (
-    <div className="flex h-[calc(100vh-4rem)] max-h-screen overflow-hidden">
-      <div className="w-80 border-r border-border/50 bg-card/20 backdrop-blur flex flex-col">
-        <div className="p-4 border-b border-border/50">
+    <div className="flex h-[calc(100dvh-4rem)] md:h-[calc(100vh-4rem)] max-h-[100dvh] overflow-hidden">
+      {/* Sidebar: always visible on md+, conditionally on mobile */}
+      <div
+        className={`${showListOnMobile ? "flex" : "hidden"} md:flex w-full md:w-80 shrink-0 border-r border-border/50 bg-card/20 backdrop-blur flex-col`}
+      >
+        <div className="p-3 sm:p-4 border-b border-border/50">
           <Button
             onClick={handleCreate}
             className="w-full font-mono text-xs"
@@ -186,10 +198,11 @@ export default function Chat() {
         <ScrollArea className="flex-1">
           <div className="p-3 space-y-2">
             {conversations?.map((conv) => (
-              <div
+              <button
+                type="button"
                 key={conv.id}
                 onClick={() => setActiveId(conv.id)}
-                className={`p-3 rounded-md cursor-pointer transition-colors border text-sm ${
+                className={`w-full text-left p-3 rounded-md cursor-pointer transition-colors border text-sm ${
                   activeId === conv.id
                     ? "bg-primary/10 border-primary/30 text-foreground"
                     : "border-transparent text-muted-foreground hover:bg-accent/10"
@@ -200,38 +213,56 @@ export default function Chat() {
                 <div className="text-[10px] font-mono opacity-50">
                   {format(new Date(conv.createdAt), "MMM d, yyyy")}
                 </div>
-              </div>
+              </button>
             ))}
+            {!conversations?.length && (
+              <div className="p-6 text-center text-muted-foreground font-mono text-xs flex flex-col items-center gap-2">
+                <MessageSquare className="w-8 h-8 opacity-30" />
+                NO CONSULTATIONS YET
+              </div>
+            )}
           </div>
         </ScrollArea>
       </div>
 
-      <div className="flex-1 flex flex-col bg-background/50 relative">
+      {/* Main chat pane */}
+      <div
+        className={`${showListOnMobile ? "hidden" : "flex"} md:flex flex-1 flex-col bg-background/50 min-w-0`}
+      >
         {activeId ? (
           <>
-            <div className="p-4 border-b border-border/50 bg-card/20 backdrop-blur flex items-center justify-between z-10">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
-                  {ceo ? ceo.name.split(" ").map((n) => n[0]).join("") : "CEO"}
-                </div>
-                <div>
-                  <div className="font-semibold text-sm">{ceo?.name ?? "CEO"}</div>
-                  <div className="text-xs text-muted-foreground font-mono">
-                    {ceo?.title ?? "Chief Executive"}
-                  </div>
+            <div className="p-3 sm:p-4 border-b border-border/50 bg-card/20 backdrop-blur flex items-center gap-3 z-10 shrink-0">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="md:hidden -ml-1 shrink-0"
+                onClick={() => setActiveId(null)}
+                data-testid="button-back-to-list"
+                aria-label="Back to consultations"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold shrink-0">
+                {ceo ? ceo.name.split(" ").map((n) => n[0]).join("") : "CEO"}
+              </div>
+              <div className="min-w-0">
+                <div className="font-semibold text-sm truncate">{ceo?.name ?? "CEO"}</div>
+                <div className="text-xs text-muted-foreground font-mono truncate">
+                  {ceo?.title ?? "Chief Executive"}
                 </div>
               </div>
             </div>
 
-            <ScrollArea className="flex-1 p-6" ref={scrollRef}>
-              <div className="max-w-3xl mx-auto space-y-6 pb-20">
+            <ScrollArea className="flex-1 min-h-0" ref={scrollRef}>
+              <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6 px-3 sm:px-6 py-4 sm:py-6">
                 {activeConv?.messages.map((msg) => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-lg p-4 text-sm whitespace-pre-wrap leading-relaxed ${
+                      className={`max-w-[88%] sm:max-w-[80%] rounded-lg p-3 sm:p-4 text-sm whitespace-pre-wrap break-words leading-relaxed ${
                         msg.role === "user"
                           ? "bg-primary/20 border border-primary/30 text-foreground"
                           : "bg-card border border-border/50 text-foreground/90 font-mono text-xs"
@@ -244,22 +275,29 @@ export default function Chat() {
 
                 {isStreaming && streamedText && (
                   <div className="flex justify-start">
-                    <div className="max-w-[80%] rounded-lg p-4 bg-card border border-border/50 text-foreground/90 font-mono text-xs whitespace-pre-wrap leading-relaxed">
+                    <div className="max-w-[88%] sm:max-w-[80%] rounded-lg p-3 sm:p-4 bg-card border border-border/50 text-foreground/90 font-mono text-xs whitespace-pre-wrap break-words leading-relaxed">
                       {streamedText}
                       <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-1 align-middle" />
+                    </div>
+                  </div>
+                )}
+                {isStreaming && !streamedText && (
+                  <div className="flex justify-start">
+                    <div className="rounded-lg p-3 sm:p-4 bg-card border border-border/50 text-muted-foreground font-mono text-xs">
+                      thinking…
                     </div>
                   </div>
                 )}
               </div>
             </ScrollArea>
 
-            <div className="p-4 border-t border-border/50 bg-background/80 backdrop-blur z-10 absolute bottom-0 left-0 right-0">
-              <form onSubmit={handleSend} className="max-w-3xl mx-auto relative flex items-center">
+            <div className="p-3 sm:p-4 border-t border-border/50 bg-background/80 backdrop-blur shrink-0 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+              <form onSubmit={handleSend} className="max-w-3xl mx-auto relative flex items-center gap-2">
                 <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Discuss strategy with the CEO..."
-                  className="pr-12 bg-card/50 border-border/50 h-12"
+                  className="pr-12 bg-card/50 border-border/50 h-12 text-base"
                   disabled={isStreaming}
                   data-testid="input-chat"
                 />
@@ -267,7 +305,7 @@ export default function Chat() {
                   type="submit"
                   size="icon"
                   variant="ghost"
-                  className="absolute right-2 text-primary hover:text-primary hover:bg-primary/10"
+                  className="absolute right-1 text-primary hover:text-primary hover:bg-primary/10"
                   disabled={!input.trim() || isStreaming}
                   data-testid="button-send"
                 >
@@ -277,7 +315,7 @@ export default function Chat() {
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground">
+          <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground p-6 text-center">
             <Briefcase className="w-16 h-16 opacity-20 mb-4" />
             <div className="font-mono text-sm">SELECT OR START A CONSULTATION</div>
           </div>

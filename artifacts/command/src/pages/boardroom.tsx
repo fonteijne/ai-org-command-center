@@ -34,12 +34,12 @@ export default function Boardroom() {
   const triggerHeartbeat = useTriggerOrgHeartbeat();
 
   return (
-    <div className="p-6 md:p-10 space-y-8 max-w-7xl mx-auto">
+    <div className="p-4 sm:p-6 md:p-10 space-y-6 md:space-y-8 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
-            <LayoutDashboard className="w-8 h-8 text-primary" />
-            NexGen AI Boardroom
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
+            <LayoutDashboard className="w-7 h-7 sm:w-8 sm:h-8 text-primary shrink-0" />
+            <span>NexGen AI Boardroom</span>
           </h1>
           <p className="text-sm text-muted-foreground font-mono mt-1">
             Real-time view of your AI executive team
@@ -57,7 +57,7 @@ export default function Boardroom() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <Card className="bg-card/40 backdrop-blur border-border/50">
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-xs font-mono">

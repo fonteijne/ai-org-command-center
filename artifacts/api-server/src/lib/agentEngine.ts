@@ -10,7 +10,7 @@ import {
   type Delegation,
 } from "@workspace/db";
 import Anthropic from "@anthropic-ai/sdk";
-import { anthropic } from "@workspace/integrations-anthropic-ai";
+import { getAnthropic } from "./anthropicClient";
 
 type MessageParam = Anthropic.MessageParam;
 type Tool = Anthropic.Tool;
@@ -321,7 +321,8 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       let stopReason: string | null = null;
 
       // Stream so the CEO chat can show tokens as they arrive at depth 0.
-      const stream = anthropic.messages.stream({
+      const client = await getAnthropic();
+      const stream = client.messages.stream({
         model,
         max_tokens: MAX_TOKENS,
         system: agent.systemPrompt,

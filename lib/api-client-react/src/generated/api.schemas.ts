@@ -13,6 +13,60 @@ export interface ApiError {
   error: string;
 }
 
+export type SettingsStatusApiKeySource =
+  (typeof SettingsStatusApiKeySource)[keyof typeof SettingsStatusApiKeySource];
+
+export const SettingsStatusApiKeySource = {
+  db: "db",
+  env: "env",
+  none: "none",
+} as const;
+
+export type SettingsStatusAuthTokenSource =
+  (typeof SettingsStatusAuthTokenSource)[keyof typeof SettingsStatusAuthTokenSource];
+
+export const SettingsStatusAuthTokenSource = {
+  db: "db",
+  env: "env",
+  none: "none",
+} as const;
+
+export type SettingsStatusBaseUrlSource =
+  (typeof SettingsStatusBaseUrlSource)[keyof typeof SettingsStatusBaseUrlSource];
+
+export const SettingsStatusBaseUrlSource = {
+  db: "db",
+  env: "env",
+  none: "none",
+} as const;
+
+export interface SettingsStatus {
+  hasApiKey: boolean;
+  hasAuthToken: boolean;
+  apiKeyMasked: string | null;
+  baseUrl: string | null;
+  apiKeySource: SettingsStatusApiKeySource;
+  authTokenSource: SettingsStatusAuthTokenSource;
+  baseUrlSource: SettingsStatusBaseUrlSource;
+}
+
+export interface UpdateSettingsBody {
+  /** Console API key (sk-ant-...). Send null to clear the DB override. */
+  anthropicApiKey?: string | null;
+  /** OAuth bearer token (Claude subscription). Send null to clear. */
+  anthropicAuthToken?: string | null;
+  /** Optional base URL override (defaults to https://api.anthropic.com). */
+  anthropicBaseUrl?: string | null;
+}
+
+export interface SettingsTestResult {
+  ok: boolean;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  error?: string;
+}
+
 export interface CreateAgentBody {
   role: string;
   name: string;

@@ -18,6 +18,8 @@ tags:
     description: Activity feed and delegations
   - name: anthropic
     description: Anthropic AI chat operations (CEO + agent conversations)
+  - name: settings
+    description: Runtime configuration (Anthropic credentials)
 paths:
   /healthz:
     get:
@@ -434,6 +436,55 @@ paths:
           content:
             text/event-stream: {}
 
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get current runtime settings status (no secrets returned)
+      responses:
+        "200":
+          description: Settings status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsStatus"
+    patch:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update Anthropic credential overrides (DB-backed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsBody"
+      responses:
+        "200":
+          description: Updated settings status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsStatus"
+
+  /settings/test:
+    post:
+      operationId: testSettings
+      tags: [settings]
+      summary: Verify Anthropic credentials with a tiny live call
+      responses:
+        "200":
+          description: Result of the test call
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsTestResult"
+        "400":
+          description: Test failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsTestResult"
+
 components:
   schemas:
     HealthStatus:
@@ -448,6 +499,68 @@ components:
         error:
           type: string
       required: [error]
+
+    SettingsStatus:
+      type: object
+      properties:
+        hasApiKey:
+          type: boolean
+        hasAuthToken:
+          type: boolean
+        apiKeyMasked:
+          type: string
+          nullable: true
+        baseUrl:
+          type: string
+          nullable: true
+        apiKeySource:
+          type: string
+          enum: [db, env, none]
+        authTokenSource:
+          type: string
+          enum: [db, env, none]
+        baseUrlSource:
+          type: string
+          enum: [db, env, none]
+      required:
+        - hasApiKey
+        - hasAuthToken
+        - apiKeyMasked
+        - baseUrl
+        - apiKeySource
+        - authTokenSource
+        - baseUrlSource
+
+    UpdateSettingsBody:
+      type: object
+      properties:
+        anthropicApiKey:
+          type: string
+          nullable: true
+          description: Console API key (sk-ant-...). Send null to clear the DB override.
+        anthropicAuthToken:
+          type: string
+          nullable: true
+          description: OAuth bearer token (Claude subscription). Send null to clear.
+        anthropicBaseUrl:
+          type: string
+          nullable: true
+          description: Optional base URL override (defaults to https://api.anthropic.com).
+
+    SettingsTestResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        model:
+          type: string
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        error:
+          type: string
+      required: [ok]
 
     CreateAgentBody:
       type: object

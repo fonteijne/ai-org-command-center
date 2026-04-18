@@ -5,6 +5,7 @@ import {
   Users, 
   MessageSquare, 
   Activity,
+  Settings as SettingsIcon,
   Menu,
   X
 } from "lucide-react";
@@ -22,6 +23,7 @@ export function Layout({ children }: LayoutProps) {
     { name: "Boardroom", href: "/", icon: LayoutDashboard },
     { name: "Talk to CEO", href: "/chat", icon: MessageSquare },
     { name: "Activity Feed", href: "/feed", icon: Activity },
+    { name: "Settings", href: "/settings", icon: SettingsIcon },
   ];
 
   return (

@@ -403,3 +403,59 @@ export const SendAnthropicMessageParams = zod.object({
 export const SendAnthropicMessageBody = zod.object({
   content: zod.string(),
 });
+
+/**
+ * @summary Get current runtime settings status (no secrets returned)
+ */
+export const GetSettingsResponse = zod.object({
+  hasApiKey: zod.boolean(),
+  hasAuthToken: zod.boolean(),
+  apiKeyMasked: zod.string().nullable(),
+  baseUrl: zod.string().nullable(),
+  apiKeySource: zod.enum(["db", "env", "none"]),
+  authTokenSource: zod.enum(["db", "env", "none"]),
+  baseUrlSource: zod.enum(["db", "env", "none"]),
+});
+
+/**
+ * @summary Update Anthropic credential overrides (DB-backed)
+ */
+export const UpdateSettingsBody = zod.object({
+  anthropicApiKey: zod
+    .string()
+    .nullish()
+    .describe(
+      "Console API key (sk-ant-...). Send null to clear the DB override.",
+    ),
+  anthropicAuthToken: zod
+    .string()
+    .nullish()
+    .describe("OAuth bearer token (Claude subscription). Send null to clear."),
+  anthropicBaseUrl: zod
+    .string()
+    .nullish()
+    .describe(
+      "Optional base URL override (defaults to https:\/\/api.anthropic.com).",
+    ),
+});
+
+export const UpdateSettingsResponse = zod.object({
+  hasApiKey: zod.boolean(),
+  hasAuthToken: zod.boolean(),
+  apiKeyMasked: zod.string().nullable(),
+  baseUrl: zod.string().nullable(),
+  apiKeySource: zod.enum(["db", "env", "none"]),
+  authTokenSource: zod.enum(["db", "env", "none"]),
+  baseUrlSource: zod.enum(["db", "env", "none"]),
+});
+
+/**
+ * @summary Verify Anthropic credentials with a tiny live call
+ */
+export const TestSettingsResponse = zod.object({
+  ok: zod.boolean(),
+  model: zod.string().optional(),
+  inputTokens: zod.number().optional(),
+  outputTokens: zod.number().optional(),
+  error: zod.string().optional(),
+});

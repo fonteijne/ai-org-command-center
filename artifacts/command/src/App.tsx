@@ -10,6 +10,7 @@ import Boardroom from "@/pages/boardroom";
 import AgentProfile from "@/pages/agent-profile";
 import Chat from "@/pages/chat";
 import Feed from "@/pages/feed";
+import Settings from "@/pages/settings";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,6 +29,7 @@ function Router() {
         <Route path="/agents/:id" component={AgentProfile} />
         <Route path="/chat" component={Chat} />
         <Route path="/feed" component={Feed} />
+        <Route path="/settings" component={Settings} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

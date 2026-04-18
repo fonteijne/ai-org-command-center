@@ -4,6 +4,7 @@ import agentsRouter from "./agents";
 import orgRouter from "./org";
 import feedRouter from "./feed";
 import anthropicRouter from "./anthropic";
+import settingsRouter from "./settings";
 
 const router: IRouter = Router();
 
@@ -12,5 +13,6 @@ router.use(agentsRouter);
 router.use(orgRouter);
 router.use(feedRouter);
 router.use(anthropicRouter);
+router.use(settingsRouter);
 
 export default router;

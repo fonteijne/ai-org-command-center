@@ -48,6 +48,8 @@ export interface SettingsStatus {
   apiKeySource: SettingsStatusApiKeySource;
   authTokenSource: SettingsStatusAuthTokenSource;
   baseUrlSource: SettingsStatusBaseUrlSource;
+  /** True if SETTINGS_ENCRYPTION_KEY is configured on the server (required to save credentials). */
+  encryptionAvailable: boolean;
 }
 
 export interface UpdateSettingsBody {

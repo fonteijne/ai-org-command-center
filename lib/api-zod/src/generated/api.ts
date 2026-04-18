@@ -415,6 +415,11 @@ export const GetSettingsResponse = zod.object({
   apiKeySource: zod.enum(["db", "env", "none"]),
   authTokenSource: zod.enum(["db", "env", "none"]),
   baseUrlSource: zod.enum(["db", "env", "none"]),
+  encryptionAvailable: zod
+    .boolean()
+    .describe(
+      "True if SETTINGS_ENCRYPTION_KEY is configured on the server (required to save credentials).",
+    ),
 });
 
 /**
@@ -447,6 +452,11 @@ export const UpdateSettingsResponse = zod.object({
   apiKeySource: zod.enum(["db", "env", "none"]),
   authTokenSource: zod.enum(["db", "env", "none"]),
   baseUrlSource: zod.enum(["db", "env", "none"]),
+  encryptionAvailable: zod
+    .boolean()
+    .describe(
+      "True if SETTINGS_ENCRYPTION_KEY is configured on the server (required to save credentials).",
+    ),
 });
 
 /**

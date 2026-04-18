@@ -7,6 +7,7 @@ import {
   invalidateAnthropicCache,
   getAnthropic,
 } from "../lib/anthropicClient";
+import { encryptSecret, encryptionAvailable } from "../lib/secretCrypto";
 
 const router: IRouter = Router();
 
@@ -50,7 +51,8 @@ function sanitizeUpstreamError(err: unknown): string {
 }
 
 router.get("/settings", async (_req, res) => {
-  res.json(await getSettingsStatus());
+  const status = await getSettingsStatus();
+  res.json({ ...status, encryptionAvailable: encryptionAvailable() });
 });
 
 /**
@@ -67,6 +69,18 @@ router.patch("/settings", async (req, res) => {
   const body = req.body ?? {};
   const update: Record<string, string | null | Date> = { updatedAt: new Date() };
 
+  // If the caller is trying to write a secret, the encryption key must exist.
+  const wantsToWriteSecret =
+    (typeof body.anthropicApiKey === "string" && body.anthropicApiKey.trim() !== "") ||
+    (typeof body.anthropicAuthToken === "string" && body.anthropicAuthToken.trim() !== "");
+  if (wantsToWriteSecret && !encryptionAvailable()) {
+    res.status(500).json({
+      error:
+        "Cannot store credentials: SETTINGS_ENCRYPTION_KEY is not configured on the server. Ask the operator to add it as a Replit secret.",
+    });
+    return;
+  }
+
   for (const key of [
     "anthropicApiKey",
     "anthropicAuthToken",
@@ -78,14 +92,17 @@ router.patch("/settings", async (req, res) => {
         update[key] = null;
       } else if (typeof v === "string" && v.length <= 4096) {
         const trimmed = v.trim();
-        if (key === "anthropicBaseUrl" && trimmed !== "") {
+        if (key === "anthropicBaseUrl") {
           const err = validateBaseUrl(trimmed);
           if (err) {
             res.status(400).json({ error: err });
             return;
           }
+          update[key] = trimmed; // plaintext (non-sensitive)
+        } else {
+          // Encrypt secrets at rest.
+          update[key] = encryptSecret(trimmed);
         }
-        update[key] = trimmed === "" ? null : trimmed;
       } else {
         res.status(400).json({ error: `${key} must be a string up to 4096 chars or null` });
         return;

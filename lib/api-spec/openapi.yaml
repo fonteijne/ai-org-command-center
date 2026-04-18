@@ -522,6 +522,9 @@ components:
         baseUrlSource:
           type: string
           enum: [db, env, none]
+        encryptionAvailable:
+          type: boolean
+          description: True if SETTINGS_ENCRYPTION_KEY is configured on the server (required to save credentials).
       required:
         - hasApiKey
         - hasAuthToken
@@ -530,6 +533,7 @@ components:
         - apiKeySource
         - authTokenSource
         - baseUrlSource
+        - encryptionAvailable
 
     UpdateSettingsBody:
       type: object

@@ -2,6 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { db, appSettings } from "@workspace/db";
 import { eq } from "drizzle-orm";
 
+import { decryptSecret } from "./secretCrypto";
+
 /**
  * Lazy Anthropic client.
  *
@@ -39,8 +41,9 @@ async function loadDbSettings(): Promise<{
       .where(eq(appSettings.id, 1))
       .limit(1);
     return {
-      apiKey: row?.anthropicApiKey?.trim() || null,
-      authToken: row?.anthropicAuthToken?.trim() || null,
+      // Secrets are encrypted at rest; baseURL is non-sensitive plaintext.
+      apiKey: decryptSecret(row?.anthropicApiKey)?.trim() || null,
+      authToken: decryptSecret(row?.anthropicAuthToken)?.trim() || null,
       baseURL: row?.anthropicBaseUrl?.trim() || null,
     };
   } catch {

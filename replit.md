@@ -14,7 +14,7 @@ Shared packages under `lib/`:
 - `lib/api-spec` — OpenAPI 3.1 spec, source of truth for the API contract.
 - `lib/api-zod` + `lib/api-client-react` — codegen output (Orval) for typed Zod schemas and React Query hooks.
 - `lib/db` — Drizzle schema and connection pool.
-- `lib/integrations-anthropic-ai` — Replit AI Integrations Anthropic client.
+- `lib/integrations-anthropic-ai` — Direct Anthropic SDK client. Auth via `ANTHROPIC_API_KEY` (console.anthropic.com key) or `ANTHROPIC_AUTH_TOKEN` (OAuth bearer for Claude subscription / Claude Code). Optional `ANTHROPIC_BASE_URL` override.
 
 ## Data model
 

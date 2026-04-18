@@ -1,18 +1,33 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-if (!process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL) {
-  throw new Error(
-    "AI_INTEGRATIONS_ANTHROPIC_BASE_URL must be set. Did you forget to provision the Anthropic AI integration?",
-  );
-}
+/**
+ * Direct Anthropic SDK client.
+ *
+ * Two auth modes are supported so this works with either a console.anthropic.com
+ * API key OR a Claude subscription OAuth token (e.g. from `claude login` /
+ * Claude Code), whichever the user has configured:
+ *
+ *   - ANTHROPIC_API_KEY         → x-api-key header (standard API billing)
+ *   - ANTHROPIC_AUTH_TOKEN      → Authorization: Bearer ... (OAuth bearer,
+ *                                  used by Claude Code / claude.ai subscriptions)
+ *
+ * Optional:
+ *   - ANTHROPIC_BASE_URL        → override the API host (defaults to
+ *                                  https://api.anthropic.com)
+ */
 
-if (!process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY) {
+const apiKey = process.env.ANTHROPIC_API_KEY;
+const authToken = process.env.ANTHROPIC_AUTH_TOKEN;
+const baseURL = process.env.ANTHROPIC_BASE_URL;
+
+if (!apiKey && !authToken) {
   throw new Error(
-    "AI_INTEGRATIONS_ANTHROPIC_API_KEY must be set. Did you forget to provision the Anthropic AI integration?",
+    "Anthropic credentials missing: set either ANTHROPIC_API_KEY (console API key) or ANTHROPIC_AUTH_TOKEN (Claude subscription OAuth bearer).",
   );
 }
 
 export const anthropic = new Anthropic({
-  apiKey: process.env.AI_INTEGRATIONS_ANTHROPIC_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_ANTHROPIC_BASE_URL,
+  ...(apiKey ? { apiKey } : {}),
+  ...(authToken ? { authToken } : {}),
+  ...(baseURL ? { baseURL: baseURL.replace(/\/$/, "") } : {}),
 });
